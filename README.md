@@ -1,4 +1,13 @@
+
 # Airline Ticketing Prototype
+<img width="497" height="304" alt="image" src="https://github.com/user-attachments/assets/ced9e0fe-d5db-4855-a306-e4419c1e5d49" />
+<img width="495" height="232" alt="image" src="https://github.com/user-attachments/assets/a7994560-74a1-483e-91c3-91c6ea9aa172" />
+<img width="468" height="153" alt="image" src="https://github.com/user-attachments/assets/3321e629-5b89-45be-b099-03ffff7a988f" />
+<img width="468" height="205" alt="image" src="https://github.com/user-attachments/assets/8329e926-5810-46a3-972f-e5d1053a2a75" />
+<img width="468" height="99" alt="image" src="https://github.com/user-attachments/assets/86bddf96-b3d5-4bc2-9c50-976b6ec74f8c" />
+<img width="468" height="193" alt="image" src="https://github.com/user-attachments/assets/d14a7975-c36d-4ffe-b958-e5f5bfc8ca95" />
+
+
 
 Full-stack sample for COMP214 term project. Oracle 12c provides the back-end database, while a lightweight Node/Express API and vanilla HTML/JS front end deliver the booking flow (search → seat selection → booking → manage PNR).
 
