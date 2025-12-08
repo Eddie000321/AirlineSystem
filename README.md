@@ -23,6 +23,9 @@ Update `.env` with your Oracle server info (host/port/service/SID + credentials)
 
 ## Project layout
 
+<img width="673" height="241" alt="image" src="https://github.com/user-attachments/assets/829abc59-c96e-4219-a069-877e81d58b3e" />
+
+
 | Path | Purpose |
 | --- | --- |
 | `src/server.js` | Express entry point, loads Oracle pool and API routes |
