@@ -7,7 +7,7 @@
     "dev": "node src/server.js",
     "start": "NODE_ENV=production node src/server.js",
     "lint": "echo \"Add your preferred linter\" && exit 0",
-    "test": "echo \"No automated tests configured\" && exit 0"
+    "test": "node --test"
   },
   "keywords": [],
   "author": "COMP214 Airline Team",
