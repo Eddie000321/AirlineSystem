@@ -14,12 +14,27 @@ function generatePnr() {
   return `${prefix}${nums}`;
 }
 
-async function getSeatInfo(connection, flightId, seatNo) {
+// ORA-00001 on this index: the database refused a second active ticket for the seat.
+const ACTIVE_SEAT_INDEX = 'UQ_TICKET_ACTIVE_SEAT';
+// ORA-30006: another booking held the seat longer than the WAIT in lockSeat.
+const LOCK_WAIT_EXPIRED = 30006;
+
+function asSeatConflict(err) {
+  const alreadySold = err.errorNum === 1 && err.message.includes(ACTIVE_SEAT_INDEX);
+  return alreadySold || err.errorNum === LOCK_WAIT_EXPIRED
+    ? new HttpError(409, 'Seat already taken')
+    : err;
+}
+
+// The row lock lasts until commit or rollback, so two requests for one seat run
+// one after the other and the second sees the first one's ticket.
+async function lockSeat(connection, flightId, seatNo) {
   const result = await connection.execute(
     `SELECT cabin_class
      FROM seat_layout
      WHERE flight_id = :flightId
-       AND seat_no = :seatNo`,
+       AND seat_no = :seatNo
+     FOR UPDATE WAIT 5`,
     { flightId, seatNo },
     { outFormat: oracledb.OUT_FORMAT_OBJECT }
   );
@@ -72,8 +87,8 @@ async function createBooking({ flightId, cabin, seatNo, passengerName, passenger
   const connection = await getConnection();
   try {
     await connection.execute('BEGIN NULL; END;'); // ensure session available
+    const { cabin: seatCabin } = await lockSeat(connection, flightId, seatNo);
     await assertSeatAvailable(connection, flightId, seatNo);
-    const { cabin: seatCabin } = await getSeatInfo(connection, flightId, seatNo);
     const fareAmount = await getFareForCabin(connection, flightId, seatCabin);
     const pnr = generatePnr();
 
@@ -131,7 +146,7 @@ async function createBooking({ flightId, cabin, seatNo, passengerName, passenger
     };
   } catch (err) {
     await connection.rollback();
-    throw err;
+    throw asSeatConflict(err);
   } finally {
     await connection.close();
   }
@@ -204,6 +219,7 @@ async function updateSeat(pnr, seatNo) {
   const connection = await getConnection();
   try {
     const booking = await getBookingByPnr(pnr);
+    await lockSeat(connection, booking.flight.id, seatNo);
     await assertSeatAvailable(connection, booking.flight.id, seatNo);
 
     const result = await connection.execute(
@@ -225,7 +241,7 @@ async function updateSeat(pnr, seatNo) {
     };
   } catch (err) {
     await connection.rollback();
-    throw err;
+    throw asSeatConflict(err);
   } finally {
     await connection.close();
   }

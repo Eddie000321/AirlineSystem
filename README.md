@@ -26,8 +26,8 @@ block in one reviewable artifact.
 | Database | 9 domain/audit tables, sequences, restrictive constraints, indexes, and triggers |
 | PL/SQL | 2 standalone functions, 2 standalone procedures, and `pkg_booking` helpers |
 | API | Express routes for flights, seats, create/read/update/cancel booking operations |
-| Verification | Self-contained PL/SQL validation block with five observable checks |
-| Boundary | Course prototype; requires Oracle and has no automated Node test suite |
+| Verification | Node tests on a simulated database, and a self-contained PL/SQL validation block with five observable checks |
+| Boundary | Course prototype; requires Oracle, and the Node tests do not connect to a real one |
 
 ## Booking flow
 
@@ -79,6 +79,7 @@ flights, and seat layouts for Economy, Business, and First cabins.
 cp .env.sample .env
 npm install
 npm run dev
+npm test   # simultaneous bookings on a simulated database, and safe display of passenger names
 ```
 
 Set the Oracle host, port, service name or SID, username, and password in the
@@ -118,13 +119,16 @@ The app is served at `http://localhost:3000` by default.
 - Functions report available seats and booking totals.
 - Procedures update customer contact data and cancel a booking.
 - `pkg_booking` groups create/cancel operations and reporting functions.
+- The unique index `uq_ticket_active_seat` allows one active ticket per seat, even for
+  bookings at the same moment. To add it to an existing database, run only that
+  statement from `sql/assignment_ready.sql`.
 - The Node service commits booking changes atomically and rolls back failed
   create, seat-change, and cancellation operations.
 
 ## Known limits
 
-- The Node package currently has no automated test suite; the checked-in
-  verification is the PL/SQL validation block.
+- The Node tests simulate the database. The seat lock and the unique index have not
+  been run on a live Oracle instance.
 - Authentication, authorization, payment processing, idempotency keys, and
   production observability are outside this course prototype.
 - The random six-character PNR generator is suitable for a demo only; a

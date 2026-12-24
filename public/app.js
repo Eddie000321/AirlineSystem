@@ -43,6 +43,13 @@ dateInput.value = todayStr;
 dateInput.min = todayStr;
 dateInput.max = maxDateStr;
 
+// Fills a page template with server data. Passenger names are free text, so every
+// value is escaped and can never become part of the page's HTML.
+function safeHtml(strings, ...values) {
+  const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String.raw({ raw: strings }, ...values.map((value) => String(value).replace(/[&<>"']/g, (ch) => escapes[ch])));
+}
+
 function populateAirportSelect(selectEl, defaultCode) {
   selectEl.innerHTML = airports
     .map((a) => `<option value="${a.code}">${a.code} — ${a.name}</option>`)
@@ -97,7 +104,7 @@ async function searchFlights() {
     }
     flightsEl.innerHTML = state.flights
       .map(
-        (flight) => `
+        (flight) => safeHtml`
       <div class="flight-card">
         <div class="flight-meta">
           <strong>${flight.flightNumber}</strong>
@@ -341,7 +348,7 @@ async function lookupBooking() {
     state.manageFlightId = data.flight.id;
     state.manageCabin = data.ticket.cabin;
     state.manageSelectedSeat = data.ticket.seatNo;
-    bookingSummaryEl.innerHTML = `
+    bookingSummaryEl.innerHTML = safeHtml`
       <p><strong>${data.flight.number}</strong> | ${data.flight.departure} → ${data.flight.arrival}</p>
       <p>${data.passenger.name} · Seat ${data.ticket.seatNo} (${data.ticket.cabin})</p>
       <p>Status: ${data.status}</p>`;

@@ -8,6 +8,7 @@
 -- 4) Added EXCEPTION section to proc_update_customer_contact (rubric)
 -- 5) Added route unique constraint to prevent duplicate routes on re-runs
 -- 6) Enhanced tests to show functions + trigger(audit) evidence
+-- 7) Added unique index so one seat can have only one active ticket
 --------------------------------------------------------------------------------------
 
 SET SERVEROUTPUT ON;
@@ -244,6 +245,14 @@ CREATE INDEX idx_flight_route_time ON flight(route_id, departure_ts);
 CREATE INDEX idx_ticket_flight     ON ticket(flight_id);
 CREATE INDEX idx_booking_customer  ON booking(customer_id);
 
+-- One active ticket per seat, even for two bookings at the same moment. Void tickets
+-- are NULL in both columns and Oracle does not index them, so a cancelled seat can be
+-- sold again. To protect an existing database, run only this statement.
+CREATE UNIQUE INDEX uq_ticket_active_seat ON ticket (
+  CASE WHEN status = 'ACTIVE' THEN flight_id END,
+  CASE WHEN status = 'ACTIVE' THEN seat_no END
+);
+
 -- ===================================================================================
 -- [STEP 4] PL/SQL LOGIC (Functions, Procedures, Package)
 -- ===================================================================================
@@ -398,13 +407,14 @@ CREATE OR REPLACE PACKAGE BODY pkg_booking AS
     v_cabin   VARCHAR2(20);
     v_dummy   NUMBER;
   BEGIN
-    -- Ensure seat exists and get cabin
+    -- Ensure seat exists and get cabin; the lock makes a second booking of it wait
     SELECT cabin_class INTO v_cabin
     FROM seat_layout
     WHERE flight_id = p_flight_id
-      AND seat_no   = p_seat_no;
+      AND seat_no   = p_seat_no
+    FOR UPDATE;
 
-    -- Ensure seat not already sold (simple check)
+    -- Ensure seat not already sold
     SELECT COUNT(*) INTO v_dummy
     FROM ticket
     WHERE flight_id = p_flight_id
